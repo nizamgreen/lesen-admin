@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Lesen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef1ee; --surface: #ffffff; --ink: #14201b; --muted: #5d6b64; --line: #d9dfda;
+  --accent: #0f6b54; --accent-ink: #ffffff; --ok: #0f6b54; --warn: #a15c00; --bad: #b3261e; --off: #6b7570;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1613; --surface: #17211c; --ink: #e8efea; --muted: #93a39a; --line: #29362f;
+    --accent: #4fc4a0; --accent-ink: #06231a; --ok: #4fc4a0; --warn: #e0a24a; --bad: #f2877e; --off: #8a968f;
+  }
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans);
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+.wrap { max-width: 680px; margin: 0 auto; padding: 16px 14px 48px; }
+h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+input, select {
+  width: 100%; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+button {
+  font: inherit; font-weight: 500; min-height: 44px; padding: 0 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.danger { color: var(--bad); }
+button:disabled { opacity: .55; cursor: default; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+.msg { margin: 10px 0 0; font-size: 13px; color: var(--bad); min-height: 18px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.filters button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.item { border-top: 1px solid var(--line); border-left: 4px solid var(--off); }
+.item:first-child { border-top: 0; }
+.item.s-aktif { border-left-color: var(--ok); }
+.item.s-tamat { border-left-color: var(--warn); }
+.item.s-batal { border-left-color: var(--bad); }
+.item > button.head {
+  all: unset; display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; cursor: pointer;
+}
+.item > button.head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.email { font-weight: 500; word-break: break-all; }
+.meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.tag { font-weight: 600; }
+.s-aktif .tag { color: var(--ok); } .s-tamat .tag { color: var(--warn); } .s-batal .tag { color: var(--bad); }
+.acts { display: none; padding: 0 14px 14px; gap: 8px; flex-wrap: wrap; }
+.item.open .acts { display: flex; }
+.acts button { flex: 1 1 140px; }
+.empty { padding: 22px 14px; color: var(--muted); text-align: center; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); max-width: 420px; width: calc(100% - 28px); padding: 18px; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.code { font: 500 22px/1.2 var(--mono); letter-spacing: .04em; padding: 14px; border: 1px dashed var(--accent); border-radius: 8px; text-align: center; margin: 12px 0; user-select: all; word-break: break-all; }
+.dlg-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.dlg-acts button { flex: 1 1 120px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .item { transition: background .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="login" hidden>
+    <div class="bar"><h1>Admin Lesen</h1></div>
+    <form class="panel" id="loginForm" autocomplete="on">
+      <label for="url">Project URL Supabase</label>
+      <input id="url" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" autocomplete="off" required>
+      <label for="em">E-mel admin</label>
+      <input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Kata laluan</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <button class="primary" type="submit" id="loginBtn" style="width:100%;margin-top:6px">Log masuk</button>
+    </form>
+    <p class="small muted">Gunakan akaun yang dibuat di Supabase → Authentication → Users.</p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="bar">
+      <h1>Lesen pelanggan</h1>
+      <button type="button" id="logout">Log keluar</button>
+    </div>
+
+    <details class="panel" id="addBox">
+      <summary style="cursor:pointer;font-weight:600;min-height:28px">Tambah lesen baharu</summary>
+      <form id="addForm">
+        <div class="row2">
+          <div><label for="aem">E-mel pelanggan</label><input id="aem" type="email" required autocomplete="off"></div>
+          <div><label for="adays">Tempoh</label>
+            <select id="adays"><option value="7">7 hari</option><option value="30" selected>30 hari</option><option value="90">90 hari</option><option value="180">180 hari</option><option value="365">1 tahun</option></select>
+          </div>
+        </div>
+        <p class="msg" id="addMsg" role="alert"></p>
+        <button class="primary" type="submit" id="addBtn" style="width:100%">Jana kod lesen</button>
+        <p class="small muted" style="margin-bottom:0">Kod dijana secara rawak dan hanya dipaparkan sekali. Salin dan hantar kepada pelanggan.</p>
+      </form>
+    </details>
+
+    <input id="q" type="search" placeholder="Cari e-mel" aria-label="Cari e-mel" style="margin-bottom:8px">
+    <div class="filters" id="filters" role="group" aria-label="Tapis status"></div>
+    <div class="list" id="list" aria-live="polite"></div>
+    <p class="msg" id="listMsg" role="alert"></p>
+  </section>
+</div>
+
+<dialog id="codeDlg">
+  <h2 id="codeTitle">Kod lesen</h2>
+  <div class="muted small" id="codeFor"></div>
+  <div class="code" id="codeVal"></div>
+  <p class="small muted">Kod ini tidak boleh dilihat semula selepas ditutup. Salin sekarang.</p>
+  <div class="dlg-acts">
+    <button type="button" class="primary" id="copyMsg">Salin untuk pelanggan</button>
+    <button type="button" id="copyCode">Salin kod sahaja</button>
+    <button type="button" id="closeDlg">Tutup</button>
+  </div>
+  <p class="small" id="copied" style="color:var(--ok);margin:8px 0 0;min-height:18px"></p>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "sb_publishable_4k73VXH1trRxOx9iseJ64Q_jnW5fSod";
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { url: "", token: "", refresh: "", rows: [], filter: "semua", q: "", open: null };
+
+  function load() {
+    try { S.url = localStorage.getItem("adm_url") || ""; $("em").value = localStorage.getItem("adm_em") || ""; } catch (e) {}
+    try { S.token = sessionStorage.getItem("adm_tok") || ""; S.refresh = sessionStorage.getItem("adm_ref") || ""; } catch (e) {}
+    $("url").value = S.url;
+  }
+  function saveTokens() {
+    try { sessionStorage.setItem("adm_tok", S.token); sessionStorage.setItem("adm_ref", S.refresh); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function baseUrl() { return S.url.replace(/\/+$/, ""); }
+
+  function authFetch(path, body) {
+    return fetch(baseUrl() + path, {
+      method: "POST",
+      headers: { "apikey": KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+  function errText(j, status) {
+    return (j && (j.message || j.error_description || j.msg || j.error)) || ("Ralat (HTTP " + status + ")");
+  }
+
+  function login(email, password) {
+    return authFetch("/auth/v1/token?grant_type=password", { email: email, password: password })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok) {
+          var m = errText(x.j, x.r.status);
+          if (/invalid login/i.test(m)) m = "E-mel atau kata laluan salah";
+          throw new Error(m);
+        }
+        S.token = x.j.access_token; S.refresh = x.j.refresh_token; saveTokens();
+      });
+  }
+  function refreshToken() {
+    if (!S.refresh) return Promise.reject(new Error("Sesi tamat"));
+    return authFetch("/auth/v1/token?grant_type=refresh_token", { refresh_token: S.refresh })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok) throw new Error("Sesi tamat");
+        S.token = x.j.access_token; S.refresh = x.j.refresh_token; saveTokens();
+      });
+  }
+  function rpc(name, body, retried) {
+    return fetch(baseUrl() + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + S.token, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      var txt = r.text();
+      if (r.status === 401 && !retried) {
+        return refreshToken().then(function () { return rpc(name, body, true); });
+      }
+      return txt.then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) {
+          var m = errText(j, r.status);
+          if (/could not find the function/i.test(m)) m = "Fungsi admin belum dipasang. Jalankan admin.sql di Supabase.";
+          throw new Error(m);
+        }
+        return j;
+      });
+    });
+  }
+
+  function show(which) {
+    $("login").hidden = which !== "login";
+    $("app").hidden = which !== "app";
+  }
+  function logout(msg) {
+    S.token = ""; S.refresh = ""; saveTokens(); S.rows = [];
+    show("login"); $("loginMsg").textContent = msg || "";
+  }
+
+  // ---------- Senarai ----------
+  function statusOf(r) {
+    if (r.status === "revoked") return "batal";
+    if (new Date(r.expires_at).getTime() < Date.now()) return "tamat";
+    return "aktif";
+  }
+  var LABEL = { aktif: "Aktif", tamat: "Tamat tempoh", batal: "Dibatalkan" };
+  function fmtDate(s) {
+    try { return new Date(s).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return s; }
+  }
+  function expText(r) {
+    var d = Math.ceil((new Date(r.expires_at).getTime() - Date.now()) / 864e5);
+    if (d >= 0) return "tamat " + fmtDate(r.expires_at) + " (" + d + " hari lagi)";
+    return "tamat pada " + fmtDate(r.expires_at);
+  }
+
+  function renderFilters() {
+    var c = { semua: S.rows.length, aktif: 0, tamat: 0, batal: 0 };
+    S.rows.forEach(function (r) { c[statusOf(r)]++; });
+    var names = [["semua", "Semua"], ["aktif", "Aktif"], ["tamat", "Tamat"], ["batal", "Dibatalkan"]];
+    $("filters").innerHTML = names.map(function (n) {
+      return '<button type="button" data-f="' + n[0] + '" aria-pressed="' + (S.filter === n[0]) + '">' + n[1] + " " + c[n[0]] + "</button>";
+    }).join("");
+  }
+
+  function render() {
+    renderFilters();
+    var q = S.q.trim().toLowerCase();
+    var rows = S.rows.filter(function (r) {
+      return (S.filter === "semua" || statusOf(r) === S.filter) && (!q || r.email.toLowerCase().indexOf(q) >= 0);
+    });
+    if (!rows.length) {
+      $("list").innerHTML = '<div class="empty">' + (S.rows.length ? "Tiada lesen sepadan." : "Belum ada lesen. Buka Tambah lesen baharu di atas.") + "</div>";
+      return;
+    }
+    $("list").innerHTML = rows.map(function (r) {
+      var st = statusOf(r), open = S.open === r.id;
+      var dev = r.device_id ? "terikat pada satu telefon" : "belum diaktifkan";
+      var toggleLabel = r.status === "revoked" ? "Aktifkan semula" : "Batalkan lesen";
+      return '<div class="item s-' + st + (open ? " open" : "") + '">' +
+        '<button type="button" class="head" data-open="' + esc(r.id) + '" aria-expanded="' + open + '">' +
+        '<div class="email">' + esc(r.email) + "</div>" +
+        '<div class="meta"><span class="tag">' + LABEL[st] + "</span>, " + esc(expText(r)) + "; " + dev + "</div></button>" +
+        '<div class="acts">' +
+        '<button type="button" data-a="extend" data-id="' + esc(r.id) + '">Lanjut 30 hari</button>' +
+        '<button type="button" data-a="reset" data-id="' + esc(r.id) + '">Tukar telefon</button>' +
+        '<button type="button" data-a="regen" data-id="' + esc(r.id) + '">Kod baharu</button>' +
+        '<button type="button" class="' + (r.status === "revoked" ? "" : "danger") + '" data-a="toggle" data-id="' + esc(r.id) + '">' + toggleLabel + "</button>" +
+        '<button type="button" class="danger" data-a="delete" data-id="' + esc(r.id) + '">Padam</button>' +
+        "</div></div>";
+    }).join("");
+  }
+
+  function refreshList() {
+    $("listMsg").textContent = "";
+    return rpc("admin_list", {}).then(function (rows) {
+      S.rows = rows || []; render();
+    }).catch(function (e) { $("listMsg").textContent = e.message; });
+  }
+
+  // ---------- Dialog kod ----------
+  var lastMsg = "", lastCode = "";
+  function showCode(title, email, code, expires) {
+    $("codeTitle").textContent = title;
+    $("codeFor").textContent = email;
+    $("codeVal").textContent = code;
+    $("copied").textContent = "";
+    lastCode = code;
+    lastMsg = "Lesen MetaFlow AutoPost\nE-mel: " + email + "\nKod: " + code + (expires ? "\nSah hingga: " + fmtDate(expires) : "");
+    if (typeof $("codeDlg").showModal === "function") $("codeDlg").showModal(); else $("codeDlg").setAttribute("open", "");
+  }
+  function copy(text) {
+    var done = function () { $("copied").textContent = "Disalin."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { $("copied").textContent = "Tekan lama pada kod untuk salin."; });
+    } else { $("copied").textContent = "Tekan lama pada kod untuk salin."; }
+  }
+
+  // ---------- Peristiwa ----------
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    S.url = $("url").value.trim();
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(S.url)) { $("loginMsg").textContent = "Project URL tidak sah. Contoh: https://abcd1234.supabase.co"; return; }
+    $("loginBtn").disabled = true; $("loginMsg").textContent = "";
+    var email = $("em").value.trim();
+    login(email, $("pw").value).then(function () {
+      try { localStorage.setItem("adm_url", S.url); localStorage.setItem("adm_em", email); } catch (e) {}
+      $("pw").value = "";
+      show("app"); return refreshList();
+    }).catch(function (e) {
+      $("loginMsg").textContent = (e instanceof TypeError) ? "Tidak dapat sambung ke Supabase. Semak Project URL dan internet." : e.message;
+    }).then(function () { $("loginBtn").disabled = false; });
+  });
+
+  $("logout").addEventListener("click", function () { logout(""); });
+  $("q").addEventListener("input", function () { S.q = this.value; render(); });
+  $("filters").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-f]"); if (!b) return;
+    S.filter = b.getAttribute("data-f"); render();
+  });
+
+  $("addForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("addMsg").textContent = ""; $("addBtn").disabled = true;
+    rpc("admin_add", { p_email: $("aem").value.trim(), p_days: parseInt($("adays").value, 10) }).then(function (j) {
+      $("aem").value = ""; $("addBox").open = false;
+      showCode("Lesen baharu", j.email, j.code, j.expires_at);
+      return refreshList();
+    }).catch(function (e) { $("addMsg").textContent = e.message; })
+      .then(function () { $("addBtn").disabled = false; });
+  });
+
+  $("list").addEventListener("click", function (ev) {
+    var h = ev.target.closest("button[data-open]");
+    if (h) { var id = h.getAttribute("data-open"); S.open = (S.open === id) ? null : id; render(); return; }
+    var b = ev.target.closest("button[data-a]"); if (!b) return;
+    var act = b.getAttribute("data-a"), id2 = b.getAttribute("data-id");
+    var row = S.rows.filter(function (r) { return r.id === id2; })[0]; if (!row) return;
+    var call;
+    if (act === "extend") call = rpc("admin_extend", { p_id: id2, p_days: 30 });
+    else if (act === "reset") {
+      if (!confirm("Benarkan " + row.email + " guna kod ini pada telefon baharu?")) return;
+      call = rpc("admin_reset_device", { p_id: id2 });
+    } else if (act === "toggle") {
+      var to = row.status === "revoked" ? "active" : "revoked";
+      if (to === "revoked" && !confirm("Batalkan lesen " + row.email + "? App pelanggan akan berhenti berfungsi.")) return;
+      call = rpc("admin_set_status", { p_id: id2, p_status: to });
+    } else if (act === "delete") {
+      if (!confirm("Padam lesen " + row.email + " secara kekal?")) return;
+      call = rpc("admin_delete", { p_id: id2 });
+    } else if (act === "regen") {
+      if (!confirm("Jana kod baharu untuk " + row.email + "? Kod lama tidak sah dan telefon dilepaskan.")) return;
+      call = rpc("admin_regen_code", { p_id: id2 }).then(function (j) { showCode("Kod baharu", j.email, j.code, row.expires_at); });
+    }
+    if (!call) return;
+    b.disabled = true; $("listMsg").textContent = "";
+    call.then(refreshList).catch(function (e) { $("listMsg").textContent = e.message; b.disabled = false; });
+  });
+
+  $("copyMsg").addEventListener("click", function () { copy(lastMsg); });
+  $("copyCode").addEventListener("click", function () { copy(lastCode); });
+  $("closeDlg").addEventListener("click", function () { $("codeDlg").close(); });
+
+  // ---------- Mula ----------
+  load();
+  if (S.url && S.token) { show("app"); refreshList().then(function () { if ($("listMsg").textContent) logout("Sesi tamat. Log masuk semula."); }); }
+  else show("login");
+})();
+</script>
+</body>
+</html>
